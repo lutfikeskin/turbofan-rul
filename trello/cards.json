@@ -1,0 +1,130 @@
+{
+  "board": "Turbofan RUL | Bitirme Projesi",
+  "lists": [
+    "Yapılacak",
+    "Yapılıyor",
+    "Ekip Kontrolü",
+    "Bitti"
+  ],
+  "labels": {
+    "Data Science": "green",
+    "ML": "blue",
+    "Deep Learning": "purple",
+    "ML Engineering": "orange",
+    "Ekip": "red"
+  },
+  "cards": [
+    {
+      "name": "1. Veri ve ortak ölçüm",
+      "label": "Data Science",
+      "due": "2026-12-17T20:00",
+      "parts": [
+        "load_cycles ve load_test_rul",
+        "add_rul ve last_cycles",
+        "score ve engine_folds"
+      ],
+      "check": [
+        "Veri üç bilgisayarda da indi",
+        "Herkes kodunu anlattı",
+        "Bütün testler geçiyor",
+        "Yol haritasındaki karar tablosu dolu"
+      ]
+    },
+    {
+      "name": "2. EDA",
+      "label": "Data Science",
+      "due": "2026-12-18T13:00",
+      "parts": [
+        "Motor ömürleri ve bilgi taşımayan sütunlar",
+        "Sensörlerin arızaya doğru değişimi",
+        "Sensörler arası korelasyon"
+      ],
+      "check": [
+        "Herkes grafiklerini anlattı",
+        "Kullanılacak sensörler gerekçesiyle seçildi",
+        "Üç parça tek notebook'ta",
+        "Slayt yazıldı"
+      ]
+    },
+    {
+      "name": "3. Özellikler, PCA ve baseline",
+      "label": "Data Science",
+      "due": "2026-12-18T20:00",
+      "parts": [
+        "Rolling özellikler",
+        "PCA'lı / PCA'sız karşılaştırma",
+        "Sabit tahmin ve Linear Regression"
+      ],
+      "check": [
+        "Herkes kodunu anlattı",
+        "Rolling hesap motor sınırını aşmıyor",
+        "Skorlar tabloda",
+        "Slayt yazıldı"
+      ]
+    },
+    {
+      "name": "4. Modeller",
+      "label": "ML",
+      "due": "2026-12-19T20:00",
+      "parts": [
+        "Random Forest",
+        "XGBoost",
+        "RUL üst sınırı deneyi (sınırsız ve 125)"
+      ],
+      "check": [
+        "Hepsi aynı engine_folds ile ölçüldü",
+        "Skorlar tabloda",
+        "En iyi model joblib ile kaydedildi",
+        "Slayt yazıldı"
+      ]
+    },
+    {
+      "name": "5. Hata analizi ve arayüz",
+      "label": "ML Engineering",
+      "due": "2026-12-20T20:00",
+      "parts": [
+        "Tahmin hatalarının analizi",
+        "Streamlit: motor seçimi ve sensör grafiği",
+        "Streamlit: modeli yükleme ve tahmin"
+      ],
+      "check": [
+        "Arayüz uçtan uca çalışıyor",
+        "Modelin nerede yanıldığı üç cümleyle yazıldı",
+        "LSTM için evet/hayır kararı verildi",
+        "Slayt yazıldı"
+      ]
+    },
+    {
+      "name": "6. LSTM (isteğe bağlı) ve final testi",
+      "label": "Deep Learning",
+      "due": "2026-12-21T20:00",
+      "parts": [
+        "Pencereleri hazırlama",
+        "Küçük LSTM modeli ve eğitimi",
+        "Klasik modelle karşılaştırma"
+      ],
+      "check": [
+        "Final modeli CV sonucuna göre seçildi",
+        "Test seti bir kez açıldı, skor yazıldı",
+        "Kod donduruldu",
+        "Slayt yazıldı"
+      ]
+    },
+    {
+      "name": "7. Sunum ve teslim",
+      "label": "Ekip",
+      "due": "2026-12-22T09:00",
+      "parts": [
+        "Problem ve veri anlatımı",
+        "Yöntem ve sonuçlar",
+        "Demo ve projenin sınırları"
+      ],
+      "check": [
+        "Herkes başkasının bölümünü de anlatabiliyor",
+        "Süreli prova yapıldı",
+        "Repo temiz kurulumla denendi",
+        "Teslim edildi"
+      ]
+    }
+  ]
+}
