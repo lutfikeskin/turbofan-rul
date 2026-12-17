@@ -31,24 +31,21 @@ Sabit rol yok. Her konu bir adım ve her adımda üçümüz de çalışıyoruz:
 
 **Geride kalırsanız** önce LSTM'i, sonra XGBoost ayarını çıkarın. Ortak ölçümü ve hata analizini çıkarmayın.
 
-## 1. adımda birlikte verilecek kararlar
+## Ortak değerlendirme kararları (17 Aralık)
 
-Bunlar kesinleşmeden modele geçmeyin; yoksa skorlarınız birbiriyle karşılaştırılamaz.
+| Konu | Karar |
+| :--- | :--- |
+| Bölme | Tüm modeller aynı 5 GroupKFold bölmesini kullanır. Gruplar `unit` ile belirlenir. |
+| Model seçimi | Her doğrulama motorundan bir tahmin alıp beş turdaki 100 tahmini birleştirin. En düşük RMSE kazanır. MAE de raporlanır. |
+| Kesim noktası | Motorları `unit` sırasıyla işleyin. Her motor için ilk döngüden arızadan bir önceki döngüye kadar eşit olasılıkla tek bir döngü seçin. Kesimleri bir kez üretip tüm deneylerde sabit tutun. |
+| Ek kontrol | Tüm doğrulama satırlarının tahminlerini birleştirerek MAE ve RMSE hesaplayın. Burada uzun ömürlü motorların ağırlığı daha fazladır. |
+| RUL | Önce sınırsız hedefle eğitin. 4. adımda eğitim hedefini 125 ile sınırlayarak karşılaştırın. Her iki deneyde de gerçek RUL sınırsız kalır. |
+| Rastgelelik | Kesimler ve rastgelelik kullanan modeller için tohum 42. Mevcut GroupKFold karıştırma yapmaz. |
+| Sensörler | EDA’daki 15 sensörden 14’ünü kullanıyoruz. `s_6` ve tüm türevleri model girdilerinden ve PCA’dan çıkarılacak. |
 
-| Karar | Öneri | Sizin kararınız |
-| :--- | :--- | :--- |
-| Bölme | 5 fold, motora göre | |
-| Ana metrik | RMSE; yanında MAE | |
-| RUL üst sınırı | Önce sınırsız; 4. adımda 125 ile karşılaştırın | |
-| Hangi satırlarda skor? | Bütün satırlar + teste benzer skor (aşağıda) | |
-| Skorda gerçek değer | Sınırsız RUL; eğitimde sınır kullansanız bile | |
-| Rastgelelik | Her yerde `random_state=42` | |
+Gerçek RUL'u tam eğitim geçmişinden hesaplayın. Kesim noktasındaki özellikler yalnızca o ana kadar görülen ölçümleri kullanır. Kesilmiş geçmişin son satırına yeniden RUL hesaplamak hedefi hatalı biçimde sıfırlar.
 
-**RUL üst sınırı neden var?** Yeni bir motorda yıpranma sensörlere henüz yansımamış olabilir. O dönemde "300 mü, 250 mi kaldı?" sorusunun cevabı veride olmayabilir. Literatürde bu yüzden RUL çoğunlukla 125–130 civarında kesilir. Bunu kabul etmek yerine kendi verinizde sınayın.
-
-**Teste benzer skor nedir?** Test motorları arızadan önce bir noktada kesilmiş ve her birinden tek tahmin isteniyor. Doğrulamada ise motorun bütün ömrü var. Bunu taklit etmek için her validation motorunu rastgele bir döngüde kesip yalnızca o satırı skorlayın (kesim noktaları sabit kalsın, herkes aynısını kullansın).
-
-Önce tartışın: Arızasına 300 döngü kalmış bir satır, test setinin sorduğu soruya benziyor mu? Sınırlı bir model bu satırlarda nasıl görünür? RUL sınırı deneyini iki skorla da okuyun.
+Bu yöntem testteki motor başına tek tahmin koşulunu taklit eder. NASA'nın kesim dağılımını bildiğimizi varsaymıyoruz. Final test verisi model seçiminin dışında kalır.
 
 ## Beş tuzak
 
@@ -80,11 +77,15 @@ Başlamadan cevaplayın: En kısa test motoru kaç döngü? Pencere boyunuz bund
 
 ## Skor tablosu
 
-Her denemeyi, kötü çıkanları da yazın. Sunumun ana tablosu bu olacak.
+Her denemeyi, kötü çıkanları da yazın. Motor başına MAE değerini Not sütununa ekleyin.
 
-| Tarih | Model | Özellikler | RUL sınırı | CV MAE | CV RMSE | Teste benzer RMSE | Not | Yapan |
+| Tarih | Model | Özellikler | RUL sınırı | Tüm satırlar MAE | Tüm satırlar RMSE | Motor başına RMSE (ana) | Not | Yapan |
 | :--- | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- |
-| | Sabit tahmin (ortalama) | yok | yok | | | | Geçilmesi gereken çizgi | |
+| 17 Aralık | DummyRegressor (ortalama) | yok | yok | 56,86 | 68,88 | 63,95 | Motor başına MAE 52,78. Kesimler için NumPy default_rng(42) kullanıldı. | Ekip |
+| 17 Aralık | Doğrusal regresyon | 14 sensör | yok | 34,22 | 44,81 | 41,44 | Motor başına MAE 31,01 | Ekip |
+| 17 Aralık | Doğrusal regresyon | 14 sensör + cycle | yok | 31,06 | 40,58 | 38,75 | Motor başına MAE 29,98 | Ekip |
+| 17 Aralık | Doğrusal regresyon | 85 özellik | yok | 30,21 | 39,79 | 37,91 | Motor başına MAE 28,68. 100 kesimde 3 negatif tahmin. | Ekip |
+| 17 Aralık | Doğrusal regresyon + PCA | 85 özellik, %95 varyans | yok | 31,50 | 41,25 | 39,57 | Motor başına MAE 29,38 | Ekip |
 
 **Final test skoru (21 Aralık akşamı, bir kez):**
 

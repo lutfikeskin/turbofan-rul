@@ -1,25 +1,15 @@
-"""Ortak değerlendirme. Her model buradaki iki fonksiyonla ölçülür.
-
-Kontrol: python -m pytest -q tests/test_evaluate.py
-"""
 import pandas as pd
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error
+from sklearn.model_selection import GroupKFold
 
 
 def score(y_true, y_pred) -> dict:
-    """{"mae": ..., "rmse": ...} döndürür (float).
-
-    Düşünün: Bir motorda 40 döngü yanılmak, dört motorda 10'ar döngü
-    yanılmaktan daha mı kötü? MAE ve RMSE bu soruya farklı cevap verir.
-    """
-    raise NotImplementedError("TODO")
+    return {
+        "mae": mean_absolute_error(y_true, y_pred),
+        "rmse": root_mean_squared_error(y_true, y_pred),
+    }
 
 
 def engine_folds(df: pd.DataFrame, n_splits: int = 5) -> list:
-    """Satır konumlarından oluşan (train_idx, val_idx) çiftlerinin listesi.
-
-    Kural: Bir motorun bütün satırları aynı tarafta kalır.
-
-    İpucu: sklearn.model_selection içinde "Group" ile başlayan sınıflara bakın.
-    Düşünün: Rastgele satır bölseydik skor neden gerçekte olduğundan iyi çıkardı?
-    """
-    raise NotImplementedError("TODO")
+    gkf = GroupKFold(n_splits=n_splits)
+    return list(gkf.split(df, groups=df["unit"]))
