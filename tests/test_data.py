@@ -1,5 +1,7 @@
 import pandas as pd
+import pytest
 
+from src import data
 from src.data import COLUMNS, add_rul, last_cycles, load_cycles, load_test_rul
 
 
@@ -8,18 +10,22 @@ def toy():
     return pd.DataFrame({"unit": [2, 1, 1, 2, 1], "cycle": [1, 3, 1, 2, 2]})
 
 
-def test_load_cycles():
-    train, test = load_cycles("train"), load_cycles("test")
-    assert train.shape == (20631, 26)
-    assert test.shape == (13096, 26)
-    assert list(train.columns) == COLUMNS
-    assert train["unit"].nunique() == test["unit"].nunique() == 100
+@pytest.mark.parametrize("split", ["train", "test"])
+def test_load_cycles(split, tmp_path, monkeypatch):
+    monkeypatch.setattr(data, "RAW", tmp_path)
+    row = "  ".join(map(str, range(1, 27)))
+    (tmp_path / f"{split}_FD001.txt").write_text(row + "  \n")
+    result = load_cycles(split)
+    assert list(result.columns) == COLUMNS
+    assert result.iloc[0].tolist() == list(range(1, 27))
 
 
-def test_load_test_rul():
+def test_load_test_rul(tmp_path, monkeypatch):
+    monkeypatch.setattr(data, "RAW", tmp_path)
+    (tmp_path / "RUL_FD001.txt").write_text(" 12 \n9\n3  \n")
     rul = load_test_rul()
     assert rul.name == "rul"
-    assert list(rul.index) == list(range(1, 101))
+    assert rul.to_dict() == {1: 12, 2: 9, 3: 3}
 
 
 def test_add_rul():
