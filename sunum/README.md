@@ -1,6 +1,6 @@
 # Turbofan RUL sunum provası
 
-[PowerPoint sunumunu aç](Turbofan_RUL.pptx) · [Uygulama ekranı](demo.png) · [Kurulum](../README.md)
+[PowerPoint sunumunu aç](Turbofan_RUL.pptx) · [Motor 69’u kodda izle](KOD_REHBERI.md) · [Uygulama ekranı](demo.png) · [Kurulum](../README.md)
 
 Dokuz slaytın her birinde konuşmacı notları ve kaynaklar var. Üç grafik verilerini sunumun içinde taşır. Slayt 9’daki ekran görüntüsü, canlı demo açılamazsa kullanılabilir.
 
