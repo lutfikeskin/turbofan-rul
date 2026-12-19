@@ -1,0 +1,29 @@
+.stMainBlockContainer { max-width: 1160px; padding: 3.65rem 2rem 2rem; }
+.mast, .horizon, .timeline > div { display: flex; align-items: center; }
+.mast { gap: 14px; margin: 0; }
+.mast h1 { font: 700 clamp(1.55rem, 3.1vw, 2.15rem)/1.16 "Avenir Next", sans-serif;
+  padding: 0; margin: 0; letter-spacing: -.04em; color: #102e45; }
+.mast span { margin-left: auto; color: #466175; font-size: .94rem; }
+.mast i { flex: none; width: 42px; height: 42px; border-radius: 50%;
+  background: radial-gradient(circle, #102e45 16%, white 17% 23%, transparent 24%),
+    repeating-conic-gradient(#006f69 0deg 15deg, transparent 15deg 24deg);
+  border: 3px solid #102e45; }
+.horizon { color: #fff; background: #102e45; border-radius: 12px;
+  padding: 24px 30px; gap: 6%; margin: 8px 0 14px; }
+.horizon strong { color: #86ecdb; font-size: 3.45rem; font-weight: 600;
+  letter-spacing: -.045em; font-variant-numeric: tabular-nums; line-height: 1.14; }
+.timeline { flex: 1; }
+.timeline > div { justify-content: space-between; gap: 8px; font-size: .94rem; }
+.timeline > div:last-child { color: #cedde5; font-size: .87rem; }
+.timeline .range { margin: 10px 0; height: 14px; overflow: hidden; border-radius: 3px;
+  background: repeating-linear-gradient(-60deg,#6ae0cb 0 3px,#247973 3px 6px); }
+.range i { background: #dae6ed; height: 100%; border-right: 3px solid #102e45; }
+.stMain h3 { font-size: 1.19rem; letter-spacing: -.02em; padding: 0; }
+@media(max-width: 700px) {
+  .stMainBlockContainer { padding: 3.8rem 1rem 1rem; }
+  .mast { flex-wrap: wrap; gap: 5px 10px; }
+  .mast span { margin: 0 0 0 44px; width: 100%; font-size: .8rem; }
+  .mast i { width: 34px; height: 34px; }
+  .horizon { align-items: stretch; flex-direction: column; padding: 20px; gap: 14px; }
+  .timeline > div { font-size: .84rem; }
+}
