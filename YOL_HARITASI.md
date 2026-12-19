@@ -4,6 +4,14 @@
 
 **Teslim:** Karşılaştırılmış modeller, hata analizi, kayıtlı en iyi model, Streamlit arayüzü ve sunum.
 
+## 19 Aralık 2026 itibarıyla durum
+
+`finish/fd001-teslim` dalında teknik çalışma tamamlandı. Aşağıdaki takvim ilk ekip planını gösteriyor. Ekip kontrolü, süreli prova ve 22 Aralık teslimi henüz onaylanmadı.
+
+- [Modeller](notebooks/03_modeller.ipynb) ve [hata analizi](notebooks/04_hata_analizi.ipynb) çalıştırılmış çıktıları içeriyor.
+- [Arayüz](app.py) kayıtlı modelle çevrimdışı açılıyor. [Kurulum ve tekrarlama adımları](README.md) proje kökünde.
+- [Dokuz slaytlık sunum](sunum/Turbofan_RUL.pptx) ve [üç kişilik prova planı](sunum/README.md) hazır.
+
 ## Nasıl ilerliyoruz?
 
 Sabit rol yok. Her konu bir adım ve her adımda üçümüz de çalışıyoruz:
@@ -74,7 +82,7 @@ Pencere uzunluğunu test dosyalarını açmadan 20 döngü seçtik. Altı doğru
 
 ## Skor tablosu
 
-Her denemeyi, kötü çıkanları da yazın. Motor başına MAE değerini Not sütununa ekleyin.
+Tablo 12 denemenin tamamını içerir. Hataların birimi döngüdür. Ana ölçüt, motor başına tek tahminle hesaplanan RMSE’dir.
 
 | Tarih | Model | Özellikler | RUL sınırı | Tüm satırlar MAE | Tüm satırlar RMSE | Motor başına RMSE (ana) | Not | Yapan |
 | :--- | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- |
@@ -98,8 +106,17 @@ Her denemeyi, kötü çıkanları da yazın. Motor başına MAE değerini Not s�
 - Gerçek ömrü 1–30 döngü olan 16 motorda MAE 9,26 döngüydü. Model bunların 11’inde kalan ömrü fazla tahmin etti.
 - Gerçek ömrü 125 döngüyü aşan 31 motorda MAE 34,84 döngüye çıktı. En büyük beş hata toplam kare hatasının %50,4’ünü oluşturdu.
 - Doğrusal regresyonun negatif tahmin verdiği 46, 64 ve 67 numaralı motorlarda Random Forest sırasıyla 9,15, 6,65 ve 19,55 döngü öngördü. Gerçek değerler 8, 10 ve 30 döngüydü.
+- Sınırsız hedefle eğitilen Random Forest 52 motorda, LSTM 48 motorda gerçeğe daha yakındı. LSTM’nin RMSE değeri 3,99 döngü daha yüksekti. 125 döngülük eğitim sınırı, denediğimiz dört modelin de RMSE değerini artırdı.
 
-**Final test skoru (21 Aralık akşamı, bir kez):**
+## Bağımsız final testi (19 Aralık, tek değerlendirme)
+
+Modeli ve doğrulama sonuçlarını `ba0f59b` sürümünde sabitledik. Ardından 13.096 satırdan her test motorunun son döngüsünü seçtik. Motor numarasına göre 100 tahmini 100 gerçek değerle eşleştirdik.
+
+| Model | Motor | Gözlenen geçmiş | RMSE | MAE |
+| :--- | ---: | ---: | ---: | ---: |
+| Random Forest, sınırsız hedef | 100 | 31–303 döngü | **25,59** | **18,45** |
+
+[Final raporu](reports/final.json) seçilen modelin SHA-256 özetini, [tahminler](reports/test_predictions.csv) motor numarası, son döngü ve tahmini içerir. Testte geçmiş uzunluklarını NASA belirledi. Doğrulama ve test skorları farklı kesimlere ve farklı motorlara dayanır. Model seçiminde yalnızca doğrulamayı kullandık.
 
 ## Çalışma düzeni
 
