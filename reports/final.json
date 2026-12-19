@@ -1,0 +1,10 @@
+{
+  "model": "rf",
+  "model_sha256": "4f44afeb1ece02deaae554d79bee0871bccfeb9faf571afc08f50dc51e16706f",
+  "engines": 100,
+  "rows": 13096,
+  "min_cycles": 31,
+  "max_cycles": 303,
+  "mae": 18.45477282616663,
+  "rmse": 25.585726149715562
+}

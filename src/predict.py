@@ -12,7 +12,7 @@ def check_history(df: pd.DataFrame):
     missing = sorted(set(columns) - set(df))
     if missing:
         raise ValueError("Eksik sütunlar: " + ", ".join(missing))
-    if df.empty or not all(pd.api.types.is_numeric_dtype(df[c]) for c in columns):
+    if df.empty or not df.columns.is_unique or not all(df[c].dtype.kind in "iuf" for c in columns):
         raise ValueError("Motor, döngü ve sensörler için sayısal ölçümler gerekli.")
     if not np.isfinite(df[columns].to_numpy(dtype=float)).all():
         raise ValueError("Ölçümler boş veya sonsuz değer içeremez.")

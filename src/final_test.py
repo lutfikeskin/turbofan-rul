@@ -29,16 +29,20 @@ def score_last(predictions: pd.DataFrame, labels: pd.Series) -> dict:
     return score(true, predictions["prediction"])
 
 
+def _read_saved(destination: Path, digest: str) -> dict:
+    saved = json.loads(destination.read_text())
+    if saved["model_sha256"] != digest:
+        raise ValueError("Kayıtlı final sonucu başka bir modele ait. Test tekrarlanmadı.")
+    return saved
+
+
 def evaluate_once(root: Path = ROOT) -> dict:
     reports = root / "reports"
     destination = reports / "final.json"
     model_path = root / "models" / "fd001.joblib"
     digest = hashlib.sha256(model_path.read_bytes()).hexdigest()
     if destination.exists():
-        saved = json.loads(destination.read_text())
-        if saved["model_sha256"] != digest:
-            raise ValueError("Kayıtlı final sonucu başka bir modele ait. Test tekrarlanmadı.")
-        return saved
+        return _read_saved(destination, digest)
 
     bundle = joblib.load(model_path)
     validation = pd.read_csv(reports / "validation.csv", index_col="model")
@@ -51,6 +55,11 @@ def evaluate_once(root: Path = ROOT) -> dict:
     # Aynı anda başlatılan ikinci bir işlem de test dosyalarına erişemez.
     pending = reports / ".final.pending"
     with pending.open("x") as output:
+        # Başka bir süreç, biz modeli yüklerken sonucunu yayımlamış olabilir.
+        if destination.exists():
+            output.close()
+            pending.unlink()
+            return _read_saved(destination, digest)
         test = load_cycles("test")
         if len(test) != 13096 or set(test["unit"]) != set(range(1, 101)):
             raise ValueError("FD001 testi için 100 motor ve 13.096 satır bekleniyor.")

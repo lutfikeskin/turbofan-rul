@@ -93,7 +93,9 @@ def test_scoring_and_refit_use_the_same_winner():
     np.testing.assert_allclose(predicted.prediction, df.rul.clip(upper=2).mean())
 
 
-@pytest.mark.parametrize("error", ["missing", "empty", "gap", "duplicate", "nan", "negative"])
+@pytest.mark.parametrize(
+    "error", ["missing", "empty", "gap", "duplicate", "nan", "negative", "bool", "fraction"]
+)
 def test_bad_history_is_rejected(error):
     df = history()
     if error == "missing":
@@ -106,6 +108,10 @@ def test_bad_history_is_rejected(error):
         df = pd.concat([df, df.iloc[[1]]])
     elif error == "nan":
         df.loc[0, "s_2"] = np.nan
+    elif error == "bool":
+        df["s_2"] = True
+    elif error == "fraction":
+        df["unit"] = df["unit"] + 0.5
     else:
         df.loc[0, "unit"] = -1
     with pytest.raises(ValueError):

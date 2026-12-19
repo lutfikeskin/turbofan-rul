@@ -1,3 +1,5 @@
+import hashlib
+import json
 from unittest.mock import Mock
 
 import joblib
@@ -56,3 +58,22 @@ def test_final_is_cached_and_model_is_frozen(tmp_path, monkeypatch):
         final_test.evaluate_once(tmp_path)
     read_cycles.assert_called_once_with("test")
     read_labels.assert_called_once_with()
+
+
+def test_second_process_uses_result_published_while_loading(tmp_path, monkeypatch):
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "validation.csv").write_text("model,engine_rmse\nmean,12\n")
+    (tmp_path / "models").mkdir()
+    (tmp_path / "models" / "fd001.joblib").write_bytes(b"example")
+    saved = {"model_sha256": hashlib.sha256(b"example").hexdigest(), "rmse": 2}
+
+    def finish_other_process(_):
+        (reports / "final.json").write_text(json.dumps(saved))
+        return {"name": "mean", "engine_rmse": 12}
+
+    monkeypatch.setattr(final_test.joblib, "load", finish_other_process)
+    monkeypatch.setattr(final_test, "load_cycles", Mock(side_effect=AssertionError))
+    monkeypatch.setattr(final_test, "load_test_rul", Mock(side_effect=AssertionError))
+    assert final_test.evaluate_once(tmp_path) == saved
+    assert not (reports / ".final.pending").exists()
