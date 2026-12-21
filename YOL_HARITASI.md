@@ -69,6 +69,10 @@ LSTM karşılaştırmaya alındı. Üç ekip üyesi Sprint 16 RNN dersini izledi
 
 Pencere uzunluğunu test dosyalarını açmadan 20 döngü seçtik. Altı doğrulama kesimi bundan kısaydı. Pencerelerin solunu aynı motorun ilk gözlemiyle doldurduk. Ölçekleyici her eğitim döngüsünü yalnızca bir kez saydı. Model 32 LSTM birimi ve 16 nöronlu bir ara katman içeriyor. Eğitim süresini her turda 20 epoch olarak sabitledik.
 
+### TODO — LSTM maskeleme deneyi
+
+- [ ] İlk ölçümü tekrarlayan mevcut LSTM ile dolgu adımlarını maskeleyen (masking) LSTM’yi karşılaştırın. Ölçekleme sonrası maskenin yalnızca dolgu adımlarını atladığını kontrol edin. Sınırsız RUL, model mimarisi, eğitim ayarları, `engine_folds` ve 100 kesim aynı kalsın. Ortak `score` ile RMSE ve MAE’yi skor tablosuna ekleyin. Geçmişi 20 döngüden kısa olan altı kesimi ayrıca inceleyin. Bağımsız testi yeniden açmayın.
+
 ## Kurs karşılığı
 
 | Aşama | Ders |
