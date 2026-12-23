@@ -17,11 +17,15 @@ python -m streamlit run app.py
 
 Windows PowerShell’de etkinleştirme komutu `.\.venv\Scripts\Activate.ps1`. Uygulama [kayıtlı modeli](models/fd001.joblib) ve depoya eklenen [üç eğitim motorunu](data/ornek_motorlar.csv) kullanarak internet bağlantısı olmadan da açılır. Modeli yeniden eğitmek veya TensorFlow kurmak gerekmez.
 
-![Motor 1 için 134. döngüde kalan süre, 11. sensörün geçmişi ve her döngüdeki tahmin](sunum/demo.png)
+![Motor 001’in 134. döngüdeki tahmini ve yüksek basınç kompresörünün çıkış statik basıncı](demo/preview.png)
 
 1. **Motor inceleme** sekmesinde Motor 001’i ve 134. döngüyü seçin. Tahmin 65,5 döngüdür. Bu motor 192. döngüde arızalandı, dolayısıyla o noktada 58 döngüsü kalmıştı. Bu örneği eğitim verisinden aldık.
-2. Son gözlemi 170’e taşıyın. Tahmin 29,0 döngüye iner. Sensör seçimi yalnızca soldaki grafiği değiştirir. Model her seferinde 14 sensörü birlikte kullanır.
+2. Son gözlemi 170’e taşıyın. Tahmin 29,0 döngüye iner. **Sunum → Baştan oynat** ile 170. döngüye kadar tahminin nasıl değiştiğini izleyin. Oynatmayı duraklatıp sürgüyü 134. döngüye geri çekebilirsiniz.
 3. **Model sonuçları** sekmesinde **Aynı motorda iki model** bölümüne geçin. Motor 069’da henüz 28 ölçüm varken gerçek kalan ömür 334 döngüydü. Random Forest 155,85 ve LSTM 233,32 döngü tahmin etti. Burada iki model de doğrulanan motoru eğitimde görmedi.
+
+**Ayrıştır** motorun beş bölümünü ayırır. Bir parçaya tıklayın veya çizime odaklanıp 1–5 tuşlarını kullanın. Aynı parçayı yeniden seçerek o bölümdeki sensörler arasında geçiş yapın. Örneğin 03 yüksek basınç kompresörünü, 05 türbini gösterir. Seçim yalnızca incelenen ölçümü değiştirir. Model 14 sensörü birlikte kullanır.
+
+Çizim [iso-figure](https://github.com/MrBongoC/ai-iso-skill) ile hazırlanan temsili bir kesittir. Fan hareketi ve **Akış** çizgileri ölçüm göstermez. [C-MAPSS sensörleri](https://ntrs.nasa.gov/api/citations/20090029214/downloads/20090029214.pdf) gezinmeyi kolaylaştırmak için bölümlere ayrıldı. Vurgulanan parça arıza teşhisi anlamına gelmez.
 
 ### Kendi CSV dosyanızı kullanma
 

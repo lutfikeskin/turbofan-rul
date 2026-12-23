@@ -8,6 +8,7 @@ import joblib
 import pandas as pd
 import streamlit as st
 
+from demo.plate import engine_plate, sensor_label, sensor_panel
 from src.charts import trace
 from src.data import load_cycles
 from src.features import FEATURE_SENSORS
@@ -55,25 +56,23 @@ def horizon(cycle, remaining, model):
     share = 100 * cycle / (cycle + max(remaining, 0))
     st.html(f"""
         <section class="horizon">
-          <div><div>Tahmini kalan ömür</div>
-            <strong>{number(remaining, 1)}</strong> döngü
-          </div>
+          <div class="overline" lang="tr">Tahmini kalan ömür <b>RUL</b></div>
+          <div class="estimate"><strong>{number(remaining, 1)}</strong> döngü</div>
           <div class="timeline">
-            <div><b>{cycle}. döngü</b><span>Tahmini son döngü <b>{number(cycle + remaining, 1)}</b></span></div>
             <div class="range"><i style="width:{share:.3f}%"></i></div>
-            <div><span>Gözlenen geçmiş</span><span>{model} tahmini</span></div>
+            <div class="times"><span>{cycle}. döngü</span><span>Tahmini son {number(cycle + remaining, 1)}</span></div>
           </div>
+          <div class="model">{model} · {len(FEATURE_SENSORS)} sensör</div>
         </section>
     """)
     if remaining < 0:
         st.warning("Model negatif bir ömür öngördü. Bu sonuç fiziksel olarak geçersiz.")
 
 
-def demo(bundle):
-    source, importer = st.columns([5, 1], vertical_alignment="center")
+def demo(bundle, importer):
     full = TRAIN.is_file()
     available = full or SAMPLE.is_file()
-    with importer.popover("CSV yükle", width="stretch"):
+    with importer.popover("CSV yükle", icon=":material/upload:", width="stretch"):
         st.write(
             "Virgülle ayrılmış CSV’de her motorun ilk döngüsünden itibaren tüm ölçümler bulunmalı."
         )
@@ -92,12 +91,7 @@ def demo(bundle):
             st.code("python src/download_data.py", language="bash")
             return
         df = examples(full)
-        message = (
-            "Eğitim verisinden örnek motorlar gösteriliyor. Başarı ölçümleri Model sonuçları sekmesinde."
-            if full
-            else "Eğitim verisinden üç örnek motor gösteriliyor. 100 motor için `python src/download_data.py` çalıştır."
-        )
-        source.caption(message)
+        source = "Eğitim verisi"
     else:
         try:
             df = pd.read_csv(uploaded)
@@ -105,14 +99,17 @@ def demo(bundle):
         except (ValueError, OverflowError) as exc:
             st.error(f"Dosya okunamadı. {exc}")
             return
-        source.caption(
-            "Yüklenen ölçümler kullanılıyor. Örnek motorlara dönmek için dosyayı kaldır."
-        )
-    controls = st.columns([1, 1, 2.5], gap="medium")
+        source = "Yüklenen CSV"
+    controls = st.container(key="controls").columns([1, 1, 2.35], gap="medium")
     unit = controls[0].selectbox(
-        "Motor", sorted(df["unit"].unique()), format_func=lambda u: f"Motor {int(u):03d}"
+        f"Motor · {source}",
+        sorted(df["unit"].unique()),
+        format_func=lambda u: f"Motor {int(u):03d}",
     )
-    sensor = controls[1].selectbox("Sensör", FEATURE_SENSORS, index=6)
+    st.session_state.setdefault("channel", "s_11")
+    sensor = controls[1].selectbox(
+        "Sensör", FEATURE_SENSORS, key="channel", format_func=sensor_label
+    )
     engine = df.loc[df["unit"] == unit].sort_values("cycle")
     end = int(engine["cycle"].max())
     default = end if uploaded is not None else min(134, end)
@@ -127,7 +124,21 @@ def demo(bundle):
     except (ValueError, OverflowError):
         st.error("Bu ölçümlerle tahmin üretilemedi. Sensör değerlerini ve birimlerini kontrol et.")
         return
-    horizon(cycle, float(prediction["prediction"].iloc[-1]), model_name(bundle["name"]))
+    with st.container(key="instrument"):
+        scene, panel = st.columns([2.23, 1], gap=None, vertical_alignment="center")
+        with scene:
+            engine_plate(unit, sensor, observed, prediction, source)
+        with panel:
+            horizon(
+                cycle,
+                float(prediction["prediction"].iloc[-1]),
+                model_name(bundle["name"]),
+            )
+            sensor_panel(sensor, observed)
+    st.caption(
+        "Aynı parçaya tekrar basarak sensör değiştirin. Fan hareketi ve hava akışı temsilidir. "
+        "Tahmin, seçili döngüye kadar 14 sensörden alınan ölçümlere dayanır."
+    )
 
     left, right = st.columns(2, gap="large")
     with left:
@@ -137,10 +148,11 @@ def demo(bundle):
         trace(observed, ["Ölçüm", "20 döngülük ortalama"], "Sensör değeri")
     with right:
         st.subheader("Kalan ömür tahminleri")
-        trace(prediction.rename(columns={"prediction": "Tahmin"}), ["Tahmin"], "Kalan döngü")
-    st.caption(
-        "Sensör seçimi yalnızca grafiği değiştirir. Her tahmin, o döngüye kadar görülen ölçümleri kullanır."
-    )
+        trace(
+            prediction.rename(columns={"prediction": "Tahmin"}),
+            ["Tahmin"],
+            "Kalan döngü",
+        )
     st.download_button(
         "Tahminleri indir",
         prediction.to_csv(index=False),
@@ -259,7 +271,8 @@ def evaluation(bundle, final):
 def main():
     st.set_page_config(page_title="Turbofan | Kalan ömür", layout="wide")
     st.html(ROOT / "style.css")
-    st.html("""
+    header, importer = st.container(key="header").columns([6, 1], vertical_alignment="center")
+    header.html("""
         <header class="mast"><i aria-hidden="true"></i>
         <h1>Turbofan motor ömrü</h1><span>NASA C-MAPSS / FD001</span></header>
     """)
@@ -268,7 +281,7 @@ def main():
         bundle = load_bundle(MODEL.stat().st_mtime_ns, final["model_sha256"])
         analysis, validation = st.tabs(["Motor inceleme", "Model sonuçları"])
         with analysis:
-            demo(bundle)
+            demo(bundle, importer)
         with validation:
             evaluation(bundle, final)
     except FileNotFoundError as exc:

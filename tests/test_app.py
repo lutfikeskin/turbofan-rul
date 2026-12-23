@@ -1,14 +1,30 @@
 """Streamlit akışı yalnızca eğitim örneklerini ve kayıtlı sonuçları kullanır."""
 
 import json
+from functools import partial
 from pathlib import Path
+from unittest.mock import MagicMock
 
+import pandas as pd
 import pytest
 
 pytest.importorskip("streamlit")
-from streamlit.testing.v1 import AppTest
+from streamlit.components.v2.component_manager import BidiComponentManager
+from streamlit.testing.v1 import AppTest, app_test
+
+from src.features import FEATURE_SENSORS
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def component_registry():
+    # Streamlit 1.51 AppTest, v2 kayıt defteri yerine boş bir Mock oluşturuyor.
+    # Sunucudaki gibi aynı gerçek kayıt defterini her etkileşimde yeniden kullan.
+    runtime = partial(MagicMock, bidi_component_registry=BidiComponentManager())
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(app_test, "MagicMock", runtime)
+        yield
 
 
 def run_app():
@@ -19,6 +35,25 @@ def run_app():
 
 def horizon(app):
     return next(x.proto.body for x in app.get("html") if 'class="horizon"' in x.proto.body)
+
+
+def test_replay_contains_only_selected_engine_and_observed_cycles():
+    app = run_app()
+    sample = pd.read_csv(ROOT / "data" / "ornek_motorlar.csv")
+    for unit, cycle in [(1, 134), (1, 170), (2, 1)]:
+        app.selectbox[0].set_value(unit).run()
+        app.slider[0].set_value(cycle).run()
+        plate = json.loads(app.get("bidi_component")[0].proto.json)
+        assert plate["unit"] == f"{unit:03d}"
+        assert plate["sensor"] == app.selectbox[1].value
+        assert len(plate["rul"]) == cycle
+        assert set(plate["channels"]) == set(FEATURE_SENSORS)
+        expected = sample.loc[sample.unit == unit].head(cycle)
+        for key, channel in plate["channels"].items():
+            assert channel["values"] == pytest.approx(expected[key].tolist())
+        if cycle == 170:
+            assert round(plate["rul"][133], 1) == 65.5
+            assert round(plate["rul"][-1], 1) == 29.0
 
 
 def test_engine_controls_and_predictions():
