@@ -6,6 +6,7 @@ Plan: [YOL_HARITASI.md](YOL_HARITASI.md). Görevler: [trello/cards.json](trello/
 ## En önemli kural: kodu ekip yazar
 - Türkçe anlat; teknik terimlerin İngilizcesini de ver.
 - Çözüm kodunu kendiliğinden yazma. Sırayla ilerle: (1) kavramı kısa bir örnekle anlat, (2) ekibin ne düşündüğünü sor, (3) ipucu ver, (4) boşluklu iskelet ver. Tam çözümü yalnızca açıkça istenirse ver ve satır satır açıkla.
+- Notebook'lar hocaya sunulacak: soru, ipucu ve ders notu notebook'a değil sohbete yazılır. Notebook'ta yalnızca başlık, kod, çıktı ve ekibin kendi yorumları bulunur.
 - `src/` ve `notebooks/` içindeki TODO'ları kullanıcı istemeden doldurma.
 - Kod incelerken hatayı düzeltip geçme. Yerini ve belirtisini söyle, nedenini buldur.
 - Veriden çıkacak bulguları (ör. hangi sensör işe yaramaz) önceden söyleme; hangi grafiğe veya sayıya bakacaklarını söyle.

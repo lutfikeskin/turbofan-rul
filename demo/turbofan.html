@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turbofan · FD001</title>
+<style>
+body { margin: 0; background: #0c0d0e; }
+#plate {
+  --panel:#141516; --body:#1b1c1d; --deck:#2b2c2d; --line:#a7a9ab;
+  --detail:#65676a; --live:#fafafa; --grid:#303133; --ink:#101112;
+  background:var(--panel); color:var(--line);
+  border-radius:16px; font: 13px/1.3 ui-monospace,"SFMono-Regular",Consolas,monospace;
+  letter-spacing:.055em; user-select:none; container-type:inline-size;
+}
+#plate.paper {
+  --panel:#f6f6f5; --body:#f0f0ee; --deck:#dededc; --line:#444648;
+  --detail:#909193; --live:#0b0c0d; --grid:#dededc; --ink:#fff;
+}
+#plate * { box-sizing:border-box; }
+.caption, .tools, .legend, .status { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.caption { position:relative; z-index:1; justify-content:space-between; padding:20px 23px 0; }
+.caption.footer { padding:0 23px 19px; }
+.legend { gap:13px; }
+.legend b { color:var(--live); font-weight:500; }
+.legend b::after { content:"/"; color:var(--detail); margin-left:13px; }
+button {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  color:var(--line); background:var(--body); border:1px solid var(--grid);
+  height:34px; border-radius:7px; padding:0 10px; cursor:pointer; font:inherit;
+  font-size:12px; letter-spacing:.015em; transition:background .15s, color .15s;
+}
+button[aria-pressed=true], button:hover { color:var(--live); background:var(--deck); border-color:var(--detail); }
+button[aria-pressed=true] { color:var(--ink); background:var(--live); }
+button svg, .status svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+button:focus-visible, #stage:focus-visible { outline:1px dashed var(--line); outline-offset:2px; }
+#stage { display:block; width:100%; height:min(clamp(375px,52cqw,462px),max(350px,100dvh - 360px)); touch-action:manipulation; }
+#stage text { fill:var(--line); font: 16px ui-monospace,"SFMono-Regular",Consolas,monospace; letter-spacing:.05em; }
+.face, .detail, .seam, .etch, .guide, .wind, .leader, .blade {
+  fill:none; stroke:var(--line); stroke-width:1; stroke-linejoin:round; stroke-linecap:round;
+  vector-effect:non-scaling-stroke;
+}
+.face { fill:var(--body); }
+.face.top, .blade { fill:var(--deck); }
+.foil { fill:var(--detail); stroke:none; }
+.face.deep { fill:var(--ink); }
+.detail { stroke:var(--detail); stroke-width:.8; }
+.etch { stroke:var(--detail); stroke-width:.65; }
+.guide { stroke:var(--grid); stroke-width:.8; }
+.seam { stroke-width:.8; }
+.grid-dot { fill:var(--grid); }
+.centerline { stroke-dasharray:12 5 2 5; }
+.piping { stroke:var(--ink); stroke-width:4; }
+.press { cursor:pointer; transition:transform 60ms ease-out; }
+.press.down { transform:translateY(4px); }
+.press.down .face, .press:hover .face, .press.active .face, .press.active .seam { stroke:var(--live); }
+.press.active .detail, .press:hover .detail { stroke:var(--line); }
+.press.active .plate-band { fill:var(--live); }
+.leader { stroke-width:.85; stroke:var(--line); }
+.target { fill:var(--panel); stroke:var(--line); stroke-width:1; }
+.point { fill:var(--line); }
+.tag { fill:var(--body); stroke:var(--detail); }
+.active .target, .active .tag, .marker:hover .tag { fill:var(--live); stroke:var(--live); }
+.links .active .point { fill:var(--ink); }
+.active .leader { stroke:var(--live); stroke-width:1.3; }
+#stage .active .marker text, #stage .marker:hover text { fill:var(--ink); }
+#stage .index { font-weight:600; }
+#stage .engraved { font-weight:600; font-size:10px; letter-spacing:.12em; }
+.spin { animation:spin 30s linear infinite; transform-origin:0 0; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.wind { stroke:var(--live); stroke-dasharray:25 10 3 10; stroke-width:1.35; animation:flow 1.25s linear infinite; }
+@keyframes flow { to { stroke-dashoffset:-144; } }
+.air { opacity:0; pointer-events:none; transition:opacity .35s; }
+.flow .air { opacity:.9; }
+.paused .spin, .paused .wind, #plate:not(.flow) .wind { animation-play-state:paused; }
+#plate .play, #plate.paused .pause, #plate .replay, #plate.standalone .present { display:none; }
+#plate.paused .play { display:block; }
+.present { color:var(--live); border-color:var(--detail); }
+#plate.theater {
+  display:flex; flex-direction:column; height:100dvh; border-radius:0;
+  padding:1.3vw 3vw; overflow:auto; font-size:15px;
+}
+#plate.theater #stage { flex:1; min-height:220px; height:0; }
+#plate.theater .replay { display:grid; grid-template-columns:1fr 1.15fr 1fr; gap:22px 5%;
+  margin:4px 23px 0; padding:22px 0; border-top:1px solid var(--grid); }
+.replay small { display:block; font:inherit; font-size:13px; letter-spacing:.05em; }
+.replay strong { display:inline-block; color:var(--live); margin:6px 0;
+  font:550 clamp(32px,3.5vw,60px)/1.1 "Avenir Next",sans-serif; letter-spacing:-.045em; }
+.replay .reading { text-align:right; }
+.replay .history { align-self:center; }
+.history svg { display:block; width:100%; height:72px; margin-top:10px; overflow:visible; }
+.history path { vector-effect:non-scaling-stroke; stroke:var(--live); fill:none; stroke-width:1.6; }
+.history .base { stroke:var(--grid); stroke-dasharray:3 3; }
+.transport { grid-column:1/-1; display:flex; align-items:center; gap:20px; }
+.transport button { height:40px; min-width:125px; font-size:14px; background:var(--live); color:var(--ink); }
+.transport input { min-width:0; flex:1; cursor:pointer; accent-color:var(--live); }
+.transport b { color:var(--live); font-weight:500; }
+.transport button:disabled { cursor:default; opacity:.6; }
+@container(max-width:750px) {
+  #plate.theater .replay { grid-template-columns:1fr 1fr; gap:16px; margin:0 14px; }
+  .replay small, .replay span, .transport { font-size:11px; letter-spacing:0; }
+  .replay .history { grid-row:2; grid-column:1/-1; }
+  .transport { gap:10px; flex-wrap:wrap; }
+  .transport button { min-width:100px; }
+}
+.assembly, .section { transition:transform .65s cubic-bezier(.2,.75,.2,1); }
+.split .assembly { transform:translate(17px,135px) scale(.61); }
+.split .section { transform:translate(var(--dx), var(--dy)); }
+.split .air { opacity:0; }
+.links { transition:opacity .22s .28s; }
+.links.apart, .split .links.joined { opacity:0; pointer-events:none; transition-delay:0s; }
+.split .links.apart { opacity:1; pointer-events:auto; transition-delay:.28s; }
+#readout { color:var(--live); font:inherit; letter-spacing:0; }
+@media (prefers-reduced-motion:reduce) {
+  #plate * { transition:none !important; }
+  .press.down { transform:none; }
+}
+@container (max-width:650px) {
+  .caption { font-size:11px; padding:14px 14px 0; }
+  .caption.footer { padding:0 14px 15px; }
+  #stage { height:auto; }
+  .tools { gap:5px; }
+  button { padding:0 8px; }
+  .legend { gap:7px; }
+  .legend b::after { margin-left:7px; }
+  #stage .marker { transform:scale(1.23); }
+  .status span { display:none; }
+}
+@container (max-width:490px) {
+  .legend span, .legend b::after { display:none; }
+  #stage .marker { transform:scale(1.72); }
+  #stage .part-name { display:none; }
+  #stage .tag { width:43px; }
+  #stage .face, #stage .blade { stroke-width:.7px; }
+  #stage .etch { display:none; }
+  #stage .detail, #stage .seam { stroke-width:.45px; }
+  .caption.footer { font-size:10px; letter-spacing:0; }
+  .status svg { display:none; }
+}
+@container (max-width:430px) {
+  .legend { display:none; }
+  .tools { width:100%; justify-content:space-between; }
+  .tools button { padding-inline:6px; }
+}
+@container (max-width:380px) {
+  .tools [data-action=flow] svg, .tools [data-action=split] svg { display:none; }
+  .caption.footer { justify-content:center; }
+  .status { display:none; }
+}
+@container (max-width:329px) {
+  .tools .long { display:none; }
+  .tools button { gap:4px; }
+}
+@media(max-height:780px) {
+  .caption { padding-block-start:14px; }
+  .caption.footer { padding-block:0 14px; }
+  #plate.theater .replay { gap:14px 4%; padding-block:12px; }
+}
+</style>
+<body>
+<section id="plate" lang="tr">
+  <div class="caption">
+    <div class="legend"><b>Fig 01</b><span>TURBOFAN</span></div>
+    <div class="tools">
+      <button type="button" data-action="flow" aria-pressed="false" title="Temsili hava akışını göster">
+        <svg viewBox="0 0 20 20"><path d="M2 6h10a2 2 0 1 0-2-2M2 10h14a2 2 0 1 0-2-2M2 14h9a2 2 0 1 1-2 2"/></svg>Akış
+      </button>
+      <button type="button" data-action="split" aria-pressed="false" title="Motor kademelerini ayır veya birleştir">
+        <svg viewBox="0 0 20 20"><path d="m2 6 8-4 8 4-8 4zM2 10l8 4 8-4M2 14l8 4 8-4"/></svg><span class="verb">Ayrıştır</span>
+      </button>
+      <button type="button" data-action="paused" aria-label="Animasyonu durdur" title="Animasyonu durdur">
+        <svg class="pause" viewBox="0 0 20 20"><path d="M6 4v12M14 4v12" stroke-width="3"/></svg>
+        <svg class="play" viewBox="0 0 20 20"><path d="M5 3v14l11-7z"/></svg>
+      </button>
+      <button type="button" data-action="paper" aria-label="Çizimin rengini değiştir" title="Açık veya koyu çizim" aria-pressed="false">
+        <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg>
+      </button>
+      <button type="button" class="present" aria-label="Sunum modunu aç" title="Sunum modu · Gözlenen geçmişi oynat">
+        <svg viewBox="0 0 20 20"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg><span class="long">Sunum</span>
+      </button>
+    </div>
+  </div>
+  <svg id="stage" viewBox="0 0 940 488" role="img" tabindex="0"
+       aria-label="Turbofan kesiti. 1 fan, 2 alçak basınç kompresörü, 3 yüksek basınç kompresörü, 4 yanma odası, 5 türbin. Tekrar basarak sensör değiştirin."></svg>
+  <div class="caption footer">
+    <div class="status"><svg viewBox="0 0 20 20"><path d="M3 2 17 9l-6 1.5L8 17z"/></svg>PARÇA SEÇİN <span>· 1–5</span></div>
+    <output id="readout" aria-live="polite"></output>
+  </div>
+  <div class="replay">
+    <div>
+      <small>TAHMİNİ KALAN ÖMÜR</small>
+      <strong id="life"></strong> <span>döngü</span>
+      <small id="end"></small>
+    </div>
+    <div class="history">
+      <small>RUL TAHMİN GEÇMİŞİ</small>
+      <svg viewBox="0 0 360 74" preserveAspectRatio="none" aria-hidden="true">
+        <path class="base" d="M0 4H360M0 37H360M0 70H360"/>
+        <path id="trend"/>
+        <circle id="cursor" class="point" r="3.5"/>
+      </svg>
+    </div>
+    <div class="reading">
+      <small id="channel"></small>
+      <strong id="level"></strong> <span id="scale"></span>
+      <small id="measurement"></small>
+    </div>
+    <div class="transport">
+      <button type="button" id="toggle">Oynat</button>
+      <input type="range" id="seek" min="1" aria-label="Sunum döngüsü">
+      <span>Döngü <b id="cycle"></b></span>
+    </div>
+  </div>
+</section>
+<script type="module">
+export default function mount({parentElement, data, setTriggerValue}) {
+  const plate = parentElement.querySelector('#plate');
+  const stage = plate.querySelector('#stage');
+  const parts = [
+    {name:'Fan', keys:['s_8','s_13','s_15']},
+    {name:'AB kompresörü', keys:['s_2']},
+    {name:'YB kompresörü', keys:['s_11','s_3','s_7','s_9','s_14','s_17']},
+    {name:'Yanma odası', keys:['s_12']},
+    {name:'Türbin', keys:['s_4','s_20','s_21']},
+  ];
+  const state = parentElement.host?.engineState ?? {
+    paused:matchMedia('(prefers-reduced-motion: reduce)').matches, flow:false, split:false, paper:false,
+  };
+  if (parentElement.host) parentElement.host.engineState = state;
+  state.sensor = data?.sensor ?? 's_11';
+
+  // iso-figure, Tolga Cohce (MIT). See LICENSE-iso-figure.txt.
+  const C = Math.cos(Math.PI/6), S = Math.sin(Math.PI/6), OX = 465, OY = 300; // where the 3D origin lands in the viewBox
+  const P = (x,y,z) => [(x-y)*C + OX, (x+y)*S - z + OY];   // point: 3D -> screen
+  const D = (x,y,z) => [(x-y)*C, (x+y)*S - z];              // direction only
+  // plane = origin O + in-plane axes U,V. Anything inside a <g> with this transform lies flat on that plane.
+  const plane = (O,U,V) => { const o=P(...O), u=D(...U), v=D(...V);
+    return `matrix(${u[0]} ${u[1]} ${v[0]} ${v[1]} ${o[0]} ${o[1]})`; };
+  const TOP   = (x,y,z) => plane([x,y,z],[1,0,0],[0,1,0]);   // z = const
+  const FRONT = (x,y,z) => plane([x,y,z],[1,0,0],[0,0,-1]);  // y = const (faces lower-left); pass its top-left corner
+  const SIDE  = (x,y,z) => plane([x,y,z],[0,-1,0],[0,0,-1]); // x = const (faces lower-right); pass its top-left corner
+  const rect = (t,w,h,r=0,cls='face') =>
+    `<g transform="${t}"><rect class="${cls}" width="${w}" height="${h}" rx="${r}"/></g>`;
+  // box at (x,y,z), size w along x, d along y, h along z
+  const box = (x,y,z,w,d,h,r=0) =>
+    rect(SIDE(x+w,y+d,z+h), d,h,Math.min(r,h/4)) +
+    rect(FRONT(x,y+d,z+h), w,h,Math.min(r,h/4)) +
+    rect(TOP(x,y,z+h), w,d,r,'face top');
+
+  // Ölçüler (x, y, z, en, derinlik, yükseklik). Eksen, hava girişi ve çıkış arasında −y yönünde.
+  // Fan        −146  −173  −146   292  173  292
+  // AB komp.    −94  −268   −94   188   95  188
+  // YB komp.    −74  −399   −74   148  131  148
+  // Yanma       −70  −496   −70   140   97  140
+  // Türbin      −81  −699   −81   162  203  162
+  const Q = Math.SQRT1_2;
+  const axis = plane([0,0,0], [0,-1,0], [Q,0,-Q]);
+  const station = a => `${FRONT(0,-a,0)} rotate(-45)`;
+  const group = (matrix, content, cls='') => `<g transform="${matrix}" class="${cls}">${content}</g>`;
+  const path = (d,cls='detail') => `<path d="${d}" class="${cls}"/>`;
+  const circle = (x,y,r,cls='face') => `<circle cx="${x}" cy="${y}" r="${r}" class="${cls}"/>`;
+  const repeat = (n,fn) => Array.from({length:n},(_,i)=>fn(i)).join('');
+  const ring = (n,svg) => repeat(n,i=>group(`rotate(${360*i/n})`,svg));
+  // Her dairesel kesit, profil düzleminde yarı eksenleri Q·r ve r olan elipstir.
+  const arc = (a,r,sweep=0) => `A${Q*r} ${r} 0 0 ${1-sweep} ${a} ${sweep ? -r:r}`;
+  const rim = (a,r,cls='detail') => path(`M${a} ${-r}${arc(a,r)}`,cls);
+  const drum = (a,r,b,t,cls='face') =>
+    path(`M${a} ${-r} L${b} ${-t}${arc(b,t)} L${a} ${r}${arc(a,r,1)}Z`,cls);
+  const flank = (a,r,t) => [a+Q*r*Math.cos(t),r*Math.sin(t)];
+  const rail = (a,r,b,s,t,cls='detail') => path(`M${flank(a,r,t)} L${flank(b,s,t)}`,cls);
+  function collar(a,r,w=6) {
+    return drum(a,r,a+w,r,'face top') + rim(a+2,r,'etch') +
+      repeat(15,i=>circle(...flank(a+w*.55,r,(i-7)*.205),.85,'point'));
+  }
+
+  function fan() {
+    const casing =
+      drum(120,132,176,99) +
+      repeat(18,i=>rail(127,128,174,100,(i-8.5)*.175,'etch')) +
+      collar(159,111,5) + collar(127,133) +
+      drum(1,146,126,132) +
+      repeat(7,i=>rail(7,145,123,132,(i-3)*.46)) +
+      repeat(3,i=>rail(10,145,122,133,-1.27+.034*i,'etch')) +
+      repeat(3,i=>rail(10,145,122,133,1.05+.032*i,'etch')) +
+      rim(87,136,'seam') + rim(89,136) + collar(114,135,8) +
+      repeat(19,i=>circle(...flank(82,136,(i-9)*.16),1.1,'detail')) +
+      drum(0,146,19,145,'face top') + rim(13,145) + rim(6,146,'seam');
+    // Tangent düzlemindeki kapak, bağlantılar ve seri numarası.
+    const hatch = plane([98,-57,98],[0,-1,0],[Q,0,-Q]);
+    const service = group(hatch,`
+      <rect class="face" x="-25" y="-21" width="53" height="42" rx="5"/>
+      <rect class="detail" x="-22" y="-18" width="47" height="36" rx="3"/>
+      <text class="engraved" text-anchor="middle" y="1">FD001</text>
+      ${repeat(11,i=>path(`M${i*3-15} 7v5`,i%3?'etch':'seam'))}
+      ${[-18,21].map(x=>[-14,14].map(y=>circle(x,y,.82,'point')).join('')).join('')}`);
+    const blade = path('M-6 -21 Q-4 -55 -24 -84 Q-35 -102 -34 -115 Q-20 -121 0 -120 C-11 -87 7 -62 4 -22Z','blade') +
+      path('M3 -26 C7 -62 -12 -88 -1 -119 L-12 -118 Q-20 -100 -9 -77 Q2 -48 3 -26Z','foil') +
+      path('M2 -28 Q4 -44 -15 -83 T-22 -116','etch') +
+      path('M3 -24 C7 -62 -12 -88 -1 -119','seam');
+    const inlet = circle(0,0,146) + circle(0,0,142,'detail') +
+      circle(0,0,135,'face top') + circle(0,0,131,'face deep') +
+      ring(72, path('M0 -134v-5','etch')) +
+      ring(36, path('M0 -121v-9','detail')) +
+      circle(0,0,122,'seam') +
+      `<g class="spin">${ring(22,blade)}${circle(0,0,32,'face deep')}
+        ${ring(22,circle(0,-28.5,1.05,'point'))}${circle(0,0,25,'face top')}</g>`;
+    const hub = drum(-22,22,0,25,'face top') + rim(-8,24) + rim(-13,23) +
+      drum(-43,9,-22,22) + rim(-26,20) + rim(-31,17,'etch');
+    const vents = repeat(8,i=>rail(35,143,70,139,(i-3.5)*.035-.73,'seam'));
+    const yoke = box(55,-132,115,31,62,24,3) + box(58,-125,139,25,48,7,2) +
+      group(TOP(58,-125,146),repeat(6,i=>path(`M4 ${5+i*7}h17`,'detail')));
+    return group(axis,casing+vents) + yoke + service + group(station(0),inlet) + group(axis,hub) +
+      group(station(-43),circle(0,0,9,'face top')+circle(0,0,5,'detail')+circle(0,0,2,'point'));
+  }
+
+  // Her kademe kendi flanşı ve çevreye dağıtılmış eğri kanatlarıyla tek tek çizilir.
+  function rotor(a,r,b,t,count,reverse=false) {
+    const twist = reverse ? -.19 : .19;
+    let blades = '';
+    for (let i=0; i<count; i++) {
+      const u = (i/count-.5)*2.85;
+      const edge = k => `M${flank(a,r,u+k)} Q${flank((a+b)/2,(r+t)/2,u+k+twist*.16)} ${flank(b,t,u+k+twist)}`;
+      blades += path(edge(0),'seam') + path(edge(.048),'etch');
+    }
+    return drum(a,r,b,t,'face deep') + blades + collar(a-3,r+1,5);
+  }
+  function coupling(a,r,n) {
+    const rotor = path(`M-3 ${-r*.33} Q-10 ${-r*.55} -2 ${-r*.89} L5 ${-r*.86} Q-4 ${-r*.65} 3 ${-r*.33} Z`,'face top');
+    return group(station(a),
+      circle(0,0,r)+circle(0,0,r-3,'detail')+circle(0,0,r*.87,'face deep')+
+      ring(n,rotor)+ring(n,circle(0,-r*.935,1,'point'))+
+      circle(0,0,r*.39,'face top')+circle(0,0,r*.31,'face')+
+      circle(0,0,r*.19,'face deep')+ring(8,circle(0,-r*.25,1,'point')));
+  }
+  function compressor(high) {
+    const start = high ? 268 : 173, n = high ? 7 : 3, step = high ? 17 : 29;
+    const radius = i => high ? 70-2.3*i : 94-8*i;
+    const end = start+step*n;
+    let body = drum(end,radius(n),end+15,radius(n)+2,'face top') + collar(end+6,radius(n)+3);
+    for (let i=n-1; i>=0; i--) {
+      const a = start+i*step;
+      body += rotor(a,radius(i),a+step,radius(i+1),high ? 15:18);
+    }
+    body += collar(start,radius(0)+2,8);
+    // Servis boruları ve bağlantı kelepçeleri, kanatların önünde.
+    for (const angle of [-1.1,1.04]) {
+      const pipe = `M${flank(start+7,radius(0)+6,angle)} L${flank(end+6,radius(n)+6,angle)}`;
+      body += path(pipe,'face piping')+path(pipe,'seam');
+      for (let i=1; i<n; i+=2) {
+        body += circle(...flank(start+step*i,radius(i)+6,angle),3,'face top');
+      }
+    }
+    if (high) body += drum(384,57,392,57,'face plate-band');
+    return group(axis,body)+coupling(start,radius(0)+2,high?20:16);
+  }
+
+  function burner() {
+    const chamber = drum(398,58,417,66) + drum(417,66,472,63,'face top') +
+      drum(472,63,497,57) + collar(485,62,7) + collar(467,65,5) + collar(412,68);
+    const injectors = repeat(11,i=>{
+      const t = (i-5)*.265;
+      const origin = flank(418,66,t);
+      return group(`translate(${origin}) scale(1 ${Math.cos(t)})`,
+        path('M0 -4L7 -6H39L48 -3V3L39 6H7L0 4Z','face')+
+        path('M12 -6V6M16 -6V6M38 -6V6M20 -3H34M20 0H34M20 3H34','detail')+
+        circle(7,0,2.5,'seam'));
+    });
+    return group(axis,chamber+injectors+collar(400,62,7)+rim(395,59)) + coupling(398,62,14) +
+      box(21,-472,60,18,36,12,2) +
+      group(TOP(21,-472,72),repeat(4,i=>path(`M4 ${5+i*4}h10`,'detail')));
+  }
+
+  function turbine() {
+    const exhaust = drum(638,43,746,6,'face top') + rim(699,22) + rim(709,19,'seam') +
+      repeat(10,i=>rail(693,24,744,6,(i-4.5)*.31,'etch')) +
+      drum(596,80,656,52) + repeat(18,i=>rail(596,80,656,52,(i-8.5)*.17)) +
+      rim(650,55,'seam') + rim(646,57) + collar(604,80,8);
+    let stages = '';
+    for(let i=3;i>=0;i--) {
+      stages += rotor(500+25*i,60+i*5,525+25*i,65+i*5,15,true);
+    }
+    return group(axis,exhaust+stages+collar(495,63,8))+coupling(495,63,18);
+  }
+
+
+  const offsets = [0,186,319,445,565];
+  const camera = 'translate(170 289) rotate(15) translate(-465 -300)';
+  // Aynı izdüşüm noktaları hem motoru hem de işaret çizgilerini konumlandırır.
+  function project([a,v],i,apart) {
+    const [x,y] = P(Q*v,-a-(apart ? offsets[i]:0),-Q*v);
+    const angle = Math.PI/12, c = Math.cos(angle), s = Math.sin(angle);
+    const u = 170+(x-OX)*c-(y-OY)*s, w = 289+(x-OX)*s+(y-OY)*c;
+    return apart ? [17+.61*u,135+.61*w] : [u,w];
+  }
+  function markers(apart) {
+    const pins = [
+      [flank(-138,130,-.72), 40, apart?122:56],
+      [flank(220,83,.76), apart?306:432, 414],
+      [flank(319,62,-.46), apart?397:439, apart?86:34],
+      [flank(440,66,.27), apart?565:636, 351],
+      [flank(563,78,.28), apart?747:773, 277],
+    ];
+    return pins.map(([anchor,x,y],i)=>{
+      const [a,b] = project(anchor,i,apart);
+      const w = 54 + parts[i].name.length*10.4;
+      const elbow = y>b ? y-34 : y+34;
+      return `<g class="press" data-part="${i}">
+        ${path(`M${a} ${b} L${a} ${elbow+(y>b?-1:1)*Math.min(Math.abs(a-x-21),Math.abs(b-y)*.4)} L${x+21} ${elbow}V${y}`,'leader')}
+        ${circle(a,b,6,'target')}${circle(a,b,2.2,'point')}
+        <g transform="translate(${x} ${y})"><g class="marker">
+          <rect class="tag" y="-17" width="${w}" height="34" rx="6"/>
+          <text class="index" x="10" y="5.5">0${i+1}</text>
+          <text class="part-name" x="42" y="5.5">${parts[i].name}</text>
+        </g></g></g>`;
+    }).join('');
+  }
+  function drawing() {
+    const grid = repeat(19,i=>repeat(10,j=>circle(20+i*50,19+j*50,.85,'grid-dot')));
+    const guides = path('M16 18h12m-6 -6v12 M912 18h12m-6 -6v12 M16 470h12m-6 -6v12 M912 470h12m-6 -6v12','detail');
+    const center = group(axis,path('M-142 0H785','guide centerline'));
+    const components = [fan(),compressor(false),compressor(true),burner(),turbine()];
+    const assembly = components.map((item,i)=>`
+      <g class="section" style="--dx:${offsets[i]*C}px;--dy:${-offsets[i]*S}px">
+        <g class="press" data-part="${i}"><title>${parts[i].name} · ${parts[i].keys.join(' / ')}</title>
+        ${item}</g>
+      </g>`).reverse().join('');
+    const air = group(axis, repeat(2,i=>group(`scale(1 ${i ? -1 : 1})`,repeat(3,k=>{
+      const y = 89+10*k;
+      return path(`M-104 ${y} H70 C215 ${y} 292 ${72+13*k} 411 ${72+13*k} S533 ${85+8*k} 587 ${80+9*k}`,'wind');
+    })+path('M-118 49 H8 C149 49 242 21 369 21 S584 43 766 28','wind'))),'air');
+    return grid+guides+
+      `<g class="assembly">${group(camera,center+assembly+air)}</g>
+      <g class="links joined">${markers(false)}</g>
+      <g class="links apart">${markers(true)}</g>`;
+  }
+
+  if (!stage.hasChildNodes()) stage.innerHTML = drawing();
+  const current = () => parts.findIndex(p=>p.keys.includes(state.sensor));
+  const find = selector => plate.querySelector(selector);
+  const set = (selector,value) => { find(selector).textContent = value; };
+  const number = (v,digits=1) => v.toLocaleString('tr-TR',{
+    minimumFractionDigits:digits, maximumFractionDigits:digits, useGrouping:false,
+  });
+  const reading = v => v.toLocaleString('tr-TR',{maximumFractionDigits:4,useGrouping:false});
+  const count = data?.rul.length ?? 0;
+  const seek = find('#seek'), toggle = find('#toggle'), present = find('.present');
+  plate.classList.toggle('standalone', !data);
+  state.cycle = count;
+  seek.max = count;
+  seek.disabled = toggle.disabled = count < 2;
+  // Sunumda tahminleri yeniden hesaplamadan, sadece o ana kadarki değerleri göster.
+  const ceiling = data?.rul.reduce((m,v)=>Math.max(m,v),1);
+  function showCycle() {
+    const channel = data?.channels[state.sensor];
+    const i = state.cycle-1;
+    const name = parts[current()].name.toLocaleLowerCase('tr')
+      .replace('yb ', 'yüksek basınç ').replace('ab ', 'alçak basınç ');
+    const value = channel ? ` · ${reading(channel.values[i])} ${channel.scale}` : '';
+    find('#readout').setAttribute('aria-live',state.timer ? 'off':'polite');
+    set('#readout', `${name} · ${state.sensor}${value}`);
+    if(!state.theater) return;
+    seek.value = state.cycle;
+    set('#cycle', `${state.cycle} / ${count}`);
+    set('#life', number(data.rul[i]));
+    set('#end', 'Tahmini son döngü ' + number(state.cycle+data.rul[i]));
+    set('#channel', `${state.sensor} · ${channel.symbol}`);
+    set('#level', reading(channel.values[i]));
+    set('#scale', channel.scale);
+    set('#measurement',channel.label);
+    const x = j=>360*j/Math.max(count-1,1);
+    const y = j=>70-66*data.rul[j]/ceiling;
+    const step = Math.max(1,Math.ceil(count/720));
+    let line = 'M0 '+y(0);
+    for(let j=step;j<i;j+=step) line += ` L${x(j)} ${y(j)}`;
+    find('#trend').setAttribute('d',line+` L${x(i)} ${y(i)}`);
+    find('#cursor').setAttribute('cx',x(i));
+    find('#cursor').setAttribute('cy',y(i));
+  }
+  function stop() {
+    clearInterval(state.timer);
+    find('#readout').setAttribute('aria-live','polite');
+    state.timer = null;
+    toggle.textContent = count===1 ? 'Tek ölçüm' : state.cycle===count ? 'Baştan oynat' : 'Oynat';
+  }
+  stop();
+  seek.oninput = ()=>{
+    state.cycle = Number(seek.value);
+    stop();
+    showCycle();
+  };
+  toggle.onclick = ()=>{
+    if(state.timer) return stop();
+    if(state.cycle===count) state.cycle=1;
+    showCycle();
+    toggle.textContent='Duraklat';
+    state.timer = setInterval(()=>{
+      if(!plate.isConnected) return stop();
+      state.cycle = Math.min(count,state.cycle+Math.ceil(count/300));
+      showCycle();
+      if(state.cycle===count) stop();
+    },Math.max(50,Math.min(350,15000/count)));
+  };
+  function presentation(open) {
+    state.theater = open;
+    plate.classList.toggle('theater',open);
+    present.title = open ? 'Sunumdan çık' : 'Sunum modu · Gözlenen geçmişi oynat';
+    present.setAttribute('aria-label', open ? 'Sunumdan çık':'Sunum modunu aç');
+    set('.present span',open ? 'Çıkış':'Sunum');
+    state.cycle=count;
+    stop();
+    render();
+    if(!open && state.sensor!==data.sensor) setTriggerValue('sensor',state.sensor);
+  }
+  present.onclick = async ()=>{
+    if(state.theater) {
+      if(plate.matches(':fullscreen')) await document.exitFullscreen();
+      else presentation(false);
+      return;
+    }
+    try { await plate.requestFullscreen(); }
+    catch {
+      // Bazı gömülü tarayıcılar tam ekranı engeller. Aynı denetimleri sayfa içinde aç.
+      presentation(true);
+      plate.scrollIntoView({block:'start'});
+    }
+  };
+  plate.onfullscreenchange = ()=>presentation(plate.matches(':fullscreen'));
+  plate.onkeydown = e=>{
+    if(e.key==='Escape' && state.theater && !plate.matches(':fullscreen')) presentation(false);
+  };
+  function render() {
+    for(const name of ['flow','split','paused','paper']) {
+      plate.classList.toggle(name,state[name]);
+      const button = plate.querySelector(`[data-action="${name}"]`);
+      if(name==='paused') {
+        button.title = state.paused ? 'Animasyonu başlat':'Animasyonu durdur';
+        button.setAttribute('aria-label',button.title);
+      } else button.setAttribute('aria-pressed',state[name]);
+    }
+    plate.querySelector('.verb').textContent = state.split ? 'Birleştir' : 'Ayrıştır';
+    stage.querySelectorAll('[data-part]').forEach(el=>{
+      el.classList.toggle('active',Number(el.dataset.part)===current());
+    });
+    showCycle();
+    if(data) {
+      const source = state.theater ? ' · ' + data.source.toLocaleUpperCase('tr') : '';
+      set('.legend span', `MOTOR ${data.unit}${source}`);
+    }
+  }
+  function select(i) {
+    const keys = parts[i].keys;
+    state.sensor = keys[(keys.indexOf(state.sensor)+1)%keys.length];
+    for(const node of stage.querySelectorAll(`[data-part="${i}"]`)) {
+      node.classList.add('down');
+      setTimeout(()=>node.classList.remove('down'),110);
+    }
+    render();
+    if(!state.theater && state.sensor!==data?.sensor) setTriggerValue?.('sensor',state.sensor);
+  }
+  stage.onclick = e=>{
+    const hit = e.target.closest('[data-part]');
+    if(hit) { stage.focus({preventScroll:true}); select(Number(hit.dataset.part)); }
+  };
+  stage.onkeydown = e=>{
+    if(e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if(/^[1-5]$/.test(e.key)) select(Number(e.key)-1);
+    else if(e.key==='Enter' || e.key===' ') select(current());
+    else if(e.key==='ArrowRight') select((current()+1)%parts.length);
+    else if(e.key==='ArrowLeft') select((current()+parts.length-1)%parts.length);
+    else return;
+    e.preventDefault();
+  };
+  for(const button of plate.querySelectorAll('[data-action]')) {
+    button.onclick = ()=>{
+      const key = button.dataset.action;
+      state[key] = !state[key];
+      if(key==='flow' && state.flow) state.split=false;
+      if(key==='split' && state.split) state.flow=false;
+      render();
+    };
+  }
+  render();
+}
+
+if (document.body.querySelector('body > #plate')) mount({parentElement:document.body});
+</script>
+</body>
+</html>

@@ -9,13 +9,19 @@ COLUMNS = ["unit", "cycle"] + SETTINGS + SENSORS
 
 
 def load_cycles(split: str) -> pd.DataFrame:
+    if split not in {"train", "test"}:
+        raise ValueError("Veri bölümü train veya test olmalı.")
     path = RAW / f"{split}_FD001.txt"
-    df = pd.read_csv(path, sep=r"\s+", header=None, names=COLUMNS)
+    df = pd.read_csv(path, sep=r"\s+", header=None)
+    df.columns = COLUMNS
     return df
+
 
 def load_test_rul() -> pd.Series:
     path = RAW / "RUL_FD001.txt"
-    rul = pd.read_csv(path, sep=r"\s+", header=None, names=["rul"])["rul"]
+    labels = pd.read_csv(path, sep=r"\s+", header=None)
+    labels.columns = ["rul"]
+    rul = labels["rul"]
     rul.index = range(1, len(rul) + 1)
     return rul
 
@@ -27,6 +33,7 @@ def add_rul(df: pd.DataFrame, cap: int | None = None) -> pd.DataFrame:
     if cap is not None:
         df["rul"] = df["rul"].clip(upper=cap)
     return df
+
 
 def last_cycles(df: pd.DataFrame) -> pd.DataFrame:
     df = df.sort_values(["unit", "cycle"])

@@ -4,6 +4,14 @@
 
 **Teslim:** Karşılaştırılmış modeller, hata analizi, kayıtlı en iyi model, Streamlit arayüzü ve sunum.
 
+## 19 Aralık 2026 itibarıyla durum
+
+`finish/fd001-teslim` dalında teknik çalışma tamamlandı. Aşağıdaki takvim ilk ekip planını gösteriyor. Ekip kontrolü, süreli prova ve 22 Aralık teslimi henüz onaylanmadı.
+
+- [Modeller](notebooks/03_modeller.ipynb) ve [hata analizi](notebooks/04_hata_analizi.ipynb) çalıştırılmış çıktıları içeriyor.
+- [Arayüz](app.py) kayıtlı modelle çevrimdışı açılıyor. [Kurulum ve tekrarlama adımları](README.md) proje kökünde.
+- [Dokuz slaytlık sunum](sunum/Turbofan_RUL.pptx) ve [üç kişilik prova planı](sunum/README.md) hazır.
+
 ## Nasıl ilerliyoruz?
 
 Sabit rol yok. Her konu bir adım ve her adımda üçümüz de çalışıyoruz:
@@ -55,14 +63,15 @@ Bu yöntem testteki motor başına tek tahmin koşulunu taklit eder. NASA'nın k
 4. **Test setine tekrar tekrar bakmak.** Final skoru yalnızca 100 motordan, yani 100 tahminden gelir. Ona bakarak seçim yaparsanız artık test olmaz.
 5. **Doğrulama ile testi aynı sanmak.** Doğrulamada motorların bütün ömrü var; test motorları arızadan önce bir noktada kesilmiş. İki skor farklı çıkarsa önce buna bakın.
 
-## LSTM kararı (20 Aralık akşamı)
+## LSTM kararı (19 Aralık)
 
-Üçü de "evet" ise başlayın:
-- Arayüz kayıtlı bir modelle uçtan uca çalışıyor mu?
-- Random Forest, Linear Regression ile aynı fold'larda karşılaştırıldı mı?
-- Üçünüz de Sprint 16 RNN dersini izlediniz mi?
+LSTM karşılaştırmaya alındı. Üç ekip üyesi Sprint 16 RNN dersini izledi. Random Forest ve doğrusal regresyon aynı motorlarda karşılaştırıldı. Kayıtlı modelle Streamlit tahmini ve sensör grafikleri doğrulandı.
 
-Başlamadan cevaplayın: En kısa test motoru kaç döngü? Pencere boyunuz bundan uzunsa o motora ne yapacaksınız?
+Pencere uzunluğunu test dosyalarını açmadan 20 döngü seçtik. Altı doğrulama kesimi bundan kısaydı. Pencerelerin solunu aynı motorun ilk gözlemiyle doldurduk. Ölçekleyici her eğitim döngüsünü yalnızca bir kez saydı. Model 32 LSTM birimi ve 16 nöronlu bir ara katman içeriyor. Eğitim süresini her turda 20 epoch olarak sabitledik.
+
+### TODO — LSTM maskeleme deneyi
+
+- [ ] İlk ölçümü tekrarlayan mevcut LSTM ile dolgu adımlarını maskeleyen (masking) LSTM’yi karşılaştırın. Ölçekleme sonrası maskenin yalnızca dolgu adımlarını atladığını kontrol edin. Sınırsız RUL, model mimarisi, eğitim ayarları, `engine_folds` ve 100 kesim aynı kalsın. Ortak `score` ile RMSE ve MAE’yi skor tablosuna ekleyin. Geçmişi 20 döngüden kısa olan altı kesimi ayrıca inceleyin. Bağımsız testi yeniden açmayın.
 
 ## Kurs karşılığı
 
@@ -77,7 +86,7 @@ Başlamadan cevaplayın: En kısa test motoru kaç döngü? Pencere boyunuz bund
 
 ## Skor tablosu
 
-Her denemeyi, kötü çıkanları da yazın. Motor başına MAE değerini Not sütununa ekleyin.
+Tablo 12 denemenin tamamını içerir. Hataların birimi döngüdür. Ana ölçüt, motor başına tek tahminle hesaplanan RMSE’dir.
 
 | Tarih | Model | Özellikler | RUL sınırı | Tüm satırlar MAE | Tüm satırlar RMSE | Motor başına RMSE (ana) | Not | Yapan |
 | :--- | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- |
@@ -86,8 +95,32 @@ Her denemeyi, kötü çıkanları da yazın. Motor başına MAE değerini Not s�
 | 17 Aralık | Doğrusal regresyon | 14 sensör + cycle | yok | 31,06 | 40,58 | 38,75 | Motor başına MAE 29,98 | Ekip |
 | 17 Aralık | Doğrusal regresyon | 85 özellik | yok | 30,21 | 39,79 | 37,91 | Motor başına MAE 28,68. 100 kesimde 3 negatif tahmin. | Ekip |
 | 17 Aralık | Doğrusal regresyon + PCA | 85 özellik, %95 varyans | yok | 31,50 | 41,25 | 39,57 | Motor başına MAE 29,38 | Ekip |
+| 19 Aralık | Doğrusal regresyon | 85 özellik | 125 | 33,67 | 48,79 | 41,21 | Motor başına MAE 27,85 | Codex |
+| 19 Aralık | **Random Forest** | 85 özellik | yok | 26,51 | 38,18 | **36,69** | Motor başına MAE 24,65. Seçilen model. | Codex |
+| 19 Aralık | Random Forest | 85 özellik | 125 | 31,79 | 48,34 | 42,24 | Motor başına MAE 26,88 | Codex |
+| 19 Aralık | XGBoost | 85 özellik | yok | 26,94 | 38,27 | 37,66 | Motor başına MAE 25,62 | Codex |
+| 19 Aralık | XGBoost | 85 özellik | 125 | 31,73 | 48,30 | 42,00 | Motor başına MAE 26,43 | Codex |
+| 19 Aralık | LSTM | 20 × 15 | yok | 29,09 | 42,68 | 40,68 | Motor başına MAE 28,01 | Codex |
+| 19 Aralık | LSTM | 20 × 15 | 125 | 31,55 | 48,67 | 41,52 | Motor başına MAE 25,63 | Codex |
 
-**Final test skoru (21 Aralık akşamı, bir kez):**
+## Model seçimi ve hata analizi
+
+[Tüm skorlar](reports/validation.csv) ve [100 kesimin tahminleri](reports/cuts.csv) aynı beş gruba dayanıyor. Sınırsız hedefli Random Forest, motor başına RMSE'de XGBoost'u 0,97 ve doğrusal regresyonu 1,22 döngü geçti. Bu karşılaştırma sabit 100 noktadaki sıralamayı gösterir. [Seçilen model](models/fd001.joblib) 100 eğitim motorunun tamamına yeniden uyarlandı.
+
+- Gerçek ömrü 1–30 döngü olan 16 motorda MAE 9,26 döngüydü. Model bunların 11’inde kalan ömrü fazla tahmin etti.
+- Gerçek ömrü 125 döngüyü aşan 31 motorda MAE 34,84 döngüye çıktı. En büyük beş hata toplam kare hatasının %50,4’ünü oluşturdu.
+- Doğrusal regresyonun negatif tahmin verdiği 46, 64 ve 67 numaralı motorlarda Random Forest sırasıyla 9,15, 6,65 ve 19,55 döngü öngördü. Gerçek değerler 8, 10 ve 30 döngüydü.
+- Sınırsız hedefle eğitilen Random Forest 52 motorda, LSTM 48 motorda gerçeğe daha yakındı. LSTM’nin RMSE değeri 3,99 döngü daha yüksekti. 125 döngülük eğitim sınırı, denediğimiz dört modelin de RMSE değerini artırdı.
+
+## Bağımsız final testi (19 Aralık, tek değerlendirme)
+
+Modeli ve doğrulama sonuçlarını `ba0f59b` sürümünde sabitledik. Ardından 13.096 satırdan her test motorunun son döngüsünü seçtik. Motor numarasına göre 100 tahmini 100 gerçek değerle eşleştirdik.
+
+| Model | Motor | Gözlenen geçmiş | RMSE | MAE |
+| :--- | ---: | ---: | ---: | ---: |
+| Random Forest, sınırsız hedef | 100 | 31–303 döngü | **25,59** | **18,45** |
+
+[Final raporu](reports/final.json) seçilen modelin SHA-256 özetini, [tahminler](reports/test_predictions.csv) motor numarası, son döngü ve tahmini içerir. Testte geçmiş uzunluklarını NASA belirledi. Doğrulama ve test skorları farklı kesimlere ve farklı motorlara dayanır. Model seçiminde yalnızca doğrulamayı kullandık.
 
 ## Çalışma düzeni
 
