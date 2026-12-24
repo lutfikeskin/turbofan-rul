@@ -1,34 +1,21 @@
-# Turbofan RUL sunum provası
+# Turbofan RUL sunum provası (3 kişi · 10 dakika · Streamlit)
 
-[PowerPoint sunumunu aç](Turbofan_RUL.pptx) · [Motor 69’u kodda izle](KOD_REHBERI.md) · [Uygulama ekranı](demo.png) · [Kurulum](../README.md)
+[Uygulamayı aç (`app.py`)](../app.py) · [Yedek PowerPoint sunumu](Turbofan_RUL.pptx) · [Motor 69’u kodda izle](KOD_REHBERI.md) · [Kurulum](../README.md)
 
-Dokuz slaytın her birinde konuşmacı notları ve kaynaklar var. Üç grafik verilerini sunumun içinde taşır. Slayt 9’daki ekran görüntüsü, canlı demo açılamazsa kullanılabilir.
+Tüm sunum tek bir tarayıcı sekmesinden, üç sekmeli Streamlit uygulaması üzerinden yürütülür. Sağ üstteki **Görünüm** menüsünden salon ışığına göre renk paleti ve sayfa arka planı canlı değiştirilebilir. [PowerPoint sunumu](Turbofan_RUL.pptx) yedek olarak klasörde tutulur.
 
-## Üç kişilik akış önerisi
+## Üç kişilik 10 dakikalık akış ve dağılım
 
-İlk provada altı dakika hedefleyin. Sonraki turda bölümleri değiştirip aynı örnekleri farklı bir kişinin anlatmasını deneyin.
+| Kişi | Süre | Streamlit Sekmesi | Anlatılacak konular |
+| :--- | :--- | :--- | :--- |
+| **1. Konuşmacı** | **0:00 – 3:00** *(3 dk)* | **1 · Problem ve veri** | Önleyici bakım (predictive maintenance) sorusu ve NASA FD001 verisi (100 eğitim motoru, 20.631 satır). Motor 1 örneğiyle hedef hesabı (`192 − 134 = 58`) ve 100 motorun ömür dağılımı. 14 sensör seçimi (`s_6` neden çıktı), 85 `rolling/diff` özelliği vs LSTM `20 × 15` penceresi ve veri sızıntısını önleyen 3 kural (`GroupKFold`, `Pipeline`, kilitli test seti). |
+| **2. Konuşmacı** | **3:00 – 6:30** *(3,5 dk)* | **2 · Model sonuçları** | 12 modelin aynı 5 motor bölmesinde ve 100 sabit kesimde yarışı. Dummy (63,95) → Linear (37,91) → XGBoost (37,66) → **Random Forest (36,69 RMSE)**. LSTM’i (40,68) neden denediğimiz, neden özet özellikli Random Forest’ın kazandığı ve 125 döngü sınırının etkisi. **Aynı motorda iki model** bölümünde Motor 069 örneği (RF 155,85 vs LSTM 233,32; gerçek 334). Hata analizi kartları (1–30 döngü: MAE 9,26 & 11/16 fazla tahmin riski; 125+ döngü: MAE 34,84) ve tek seferlik bağımsız final testi (**RMSE 25,59 / MAE 18,45**). |
+| **3. Konuşmacı** | **6:30 – 10:00** *(3,5 dk)* | **3 · Motor inceleme** | Canlı demo: Motor 001, sensör `s_11`, 134. döngüden başlayarak (tahmin 65,5 döngü — izleme rengi) slider’ı 170. döngüye kaydırıp tahminin 29,0 döngüye düşüşünü ve göstergenin **kritik kırmızıya** geçişini gösterme. İsteğe bağlı olarak motor üzerindeki **Sunum** tuşuyla tam ekran oynatma. Alttaki kartlardan kapsam sınırları (tek çalışma koşulu, gerçek uçuşta kullanılmaz) ve sonraki adımlarla (asimetrik NASA kaybı, 30 pencereli/125 sınırlandırılmış LSTM, FD002–FD004) kapanış. |
 
-| Süre | Slayt | Anlatılacak konu |
-| --- | --- | --- |
-| 0–2 dakika | 1–3 | Motor 1’in 134. döngüsünde ne biliyoruz? 192 − 134 = 58 hesabıyla hedefi ve 14 sensörden gelen girdileri gösterin. |
-| 2–4 dakika | 4–6 | Aynı motorun iki grupta yer almamasını, her motor için tek bir kesim seçimini ve Random Forest’ın neden seçildiğini açıklayın. LSTM’de 125 sınırının iki ölçütü nasıl farklı etkilediğini gösterin. |
-| 4–6 dakika | 7–9 | Motor 69’da kalan ömrün neden zor tahmin edildiğini, tek seferlik test sonucunu ve canlı demoyu gösterin. FD001 kapsamının sınırlarıyla bitirin. |
+## Sunum öncesi hızlı kontrol
 
-## Canlı demo
+1. Proje kökünde `streamlit run app.py` çalıştırın ve tarayıcıda açın.
+2. Sağ üstten **Görünüm** menüsünü açıp projeksiyona en uygun **Renk paleti** ve **Sayfa arka planını** seçin.
+3. **3 · Motor inceleme** sekmesinde Motor 001 / `s_11` / 134. döngü ve 170. döngü geçişini bir kez test edin.
 
-Sunumdan önce proje klasöründe sanal ortamı etkinleştirin ve `python -m streamlit run app.py` çalıştırın. Üç örnek motor depoda hazır. Açıldıktan sonra tarayıcı sekmesini sunum boyunca açık tutun.
-
-1. **Motor inceleme** sekmesinde Motor 001, sensör `s_11` ve 134. döngü ile başlayın. Tahmin 65,5 döngü, gerçek kalan süre 58 döngü. 170. döngüye geçince tahmin 29,0 olur. Bu motoru final modeli eğitimde gördü.
-2. **Model sonuçları** sekmesinde **Aynı motorda iki model** bölümüne gidin. Motor 069 için 28. döngüde gerçek kalan süre 334, Random Forest tahmini 155,85, LSTM tahmini 233,32 döngü. İki model de bu motoru eğitimde görmedi. Bu tek örnekte LSTM daha yakın sonuç verdi.
-3. 100 doğrulama motorunun tamamında Random Forest’ın RMSE değeri 36,69, LSTM’ninki 40,68 döngüydü. En düşük RMSE’yi veren Random Forest’ı seçtik. Bağımsız 100 test motorunda RMSE 25,59 ve MAE 18,45 döngü çıktı.
-
-**Jüri bunu neden yaptınız derse ne dersiniz?** Herkes bir karar seçip veriyle gerekçelendirsin. Örneğin Motor 69’un 178,15 döngülük tahmin hatasının, model seçiminde kullanılan RMSE’ye nasıl yansıdığını [hata analizinden](../notebooks/04_hata_analizi.ipynb) gösterin.
-
-<details>
-<summary>Kapak çiziminin kaynağı ve üretim istemi</summary>
-
-Temsili turbofan çizimi yerleşik OpenAI ImageGen aracıyla bu sunum için üretildi. Kaydedilen görsel [Turbofan_RUL.pptx](Turbofan_RUL.pptx) dosyasının ilk slaydında gömülüdür. Uygulama görüntüsü yerel Streamlit oturumundan alındı.
-
-> Use case: productivity-visual. Create one textless square editorial illustration for the right half of a technical presentation on estimating the remaining life of a turbofan from sensor readings. A single large modern civil turbofan seen three-quarters from the front, the intake faces slightly to the left and the compact engine core recedes to the upper right. A precise cutaway in the upper right nacelle shows the compressor stages with subtle signs of wear. Suggest the passage of operating cycles by letting a few of the graphite fan blades gradually resolve into very fine teal engineering contour lines along their trailing edges. The intake dominates the composition. Keep the round fan, hub and almost all of the engine inside the central 88% of the square. Beautiful tactile printed technical illustration, meticulous ink contours and restrained halftone texture, warm silver metal, dark indigo shadows, petrol-blue and turquoise highlights on a full-bleed pale blue-gray paper background. Strong coherent silhouette, intentional daylight from upper left. No other machinery, no aircraft wing, no people, no text, letters, numbers, diagrams, labels, scale, chart, logos, watermark or border.
-
-</details>
+**Jüri bunu neden yaptınız derse ne dersiniz?** Herkes kendi sekmesinden en az bir kararı veriyle savunmaya hazır olsun (ör. *Neden LSTM yerine Random Forest?*, *Test RMSE neden doğrulamadan düşük?*, *1–30 döngü bölgesindeki fazla tahmin riski ne anlama gelir?*).

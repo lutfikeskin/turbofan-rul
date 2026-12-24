@@ -50,7 +50,7 @@ def _register(page):
 PAGE = Path(__file__).with_name("turbofan.html")
 
 
-def engine_plate(unit, sensor, observed, prediction, source):
+def engine_plate(unit, sensor, observed, prediction, source, theme=None):
     # Sunumda yalnızca seçili motora ait gözlenen geçmiş oynatılabilir.
     figure = _register(PAGE.read_text(encoding="utf-8"))
     figure(
@@ -59,6 +59,7 @@ def engine_plate(unit, sensor, observed, prediction, source):
             "unit": f"{int(unit):03d}",
             "sensor": sensor,
             "source": source,
+            "theme": theme,
             "rul": prediction["prediction"].tolist(),
             "channels": {
                 key: {
@@ -74,7 +75,7 @@ def engine_plate(unit, sensor, observed, prediction, source):
     )
 
 
-def sensor_panel(sensor, observed):
+def sensor_panel(sensor, observed, *, stroke="#eceeee", grid="#383a3c", dot="white"):
     symbol, label, scale = SENSORS[sensor]
     values = observed[sensor].tail(20).astype(float).tolist()
     low, high = min(values), max(values)
@@ -89,9 +90,9 @@ def sensor_panel(sensor, observed):
     current = f"{values[-1]:.4f}".rstrip("0").rstrip(".").replace(".", ",")
     mean = f"{sum(values) / len(values):.2f}".replace(".", ",")
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 56" preserveAspectRatio="none">
-      <path d="M0 6H300 M0 28H300 M0 50H300" fill="none" stroke="#383a3c" stroke-dasharray="3 4"/>
-      <polyline points="{line}" stroke="#eceeee" fill="none" stroke-width="1.6" stroke-linejoin="round"/>
-      <circle cx="294" cy="{points[-1][1]:.2f}" r="3.5" fill="white"/>
+      <path d="M0 6H300 M0 28H300 M0 50H300" fill="none" stroke="{grid}" stroke-dasharray="3 4"/>
+      <polyline points="{line}" stroke="{stroke}" fill="none" stroke-width="1.8" stroke-linejoin="round"/>
+      <circle cx="294" cy="{points[-1][1]:.2f}" r="3.5" fill="{dot}"/>
     </svg>"""
     image = b64encode(svg.encode()).decode()
     st.html(f"""
