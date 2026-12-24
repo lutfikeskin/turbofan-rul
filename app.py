@@ -446,7 +446,7 @@ def main():
     header, importer = st.container(key="header").columns([6, 1], vertical_alignment="center")
     header.html("""
         <header class="mast"><i aria-hidden="true"></i>
-        <h1>Turbofan motor ömrü</h1><span>FD001</span></header>
+        <h1>Turbofan Motor Ömrü</h1><span>FD001</span></header>
     """)
     try:
         final = json.loads((REPORTS / "final.json").read_text())
